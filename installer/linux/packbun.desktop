@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Packbun
+GenericName=Minecraft modpack tool
+Comment=Check, update, convert and fix Minecraft modpacks
+Exec=packbun-gui %f
+Icon=packbun
+Terminal=false
+Categories=Game;Utility;
+Keywords=minecraft;modpack;mods;modrinth;curseforge;
+StartupWMClass=packbun-gui
+MimeType=application/x-modrinth-modpack+zip;

@@ -1,0 +1,271 @@
+# Built-in knowledge used by check, optimize, recommend and server-pack.
+#
+# Mods are matched by any id we know for them: the mod id inside the jar,
+# the Modrinth slug, or the CurseForge slug. Case and "-" vs "_" don't matter.
+# Add a rule by copying a block. The file is compiled into the binary, so
+# rebuild after editing (cargo build). The tests check that it still parses.
+
+# ---------------------------------------------------------------------------
+# conflict: fires when the pack has something from `a` AND something from `b`.
+# severity: error | warn | info
+# ---------------------------------------------------------------------------
+
+[[conflict]]
+a = ["optifine", "optifabric"]
+b = ["sodium", "embeddium", "rubidium", "magnesium", "iris", "oculus"]
+severity = "error"
+title = "OptiFine together with Sodium or Iris"
+hint = "Pick one. Sodium (Embeddium on older Forge) plus Iris or Oculus covers shaders and FPS without OptiFine."
+
+[[conflict]]
+a = ["sodium"]
+b = ["embeddium", "rubidium", "magnesium"]
+severity = "error"
+title = "Two copies of the Sodium renderer"
+hint = "Embeddium and Rubidium are Sodium ports. Keep exactly one renderer."
+
+[[conflict]]
+a = ["embeddium"]
+b = ["rubidium"]
+severity = "error"
+title = "Embeddium and Rubidium together"
+hint = "Embeddium replaced Rubidium. Remove Rubidium."
+
+[[conflict]]
+a = ["phosphor"]
+b = ["starlight"]
+severity = "error"
+title = "Phosphor and Starlight both rewrite the lighting engine"
+hint = "Keep at most one, and on 1.20+ neither is needed."
+
+[[conflict]]
+a = ["lithium"]
+b = ["canary", "radium"]
+severity = "error"
+title = "Lithium and a Lithium port together"
+hint = "Canary and Radium are Lithium forks. Keep one."
+
+[[conflict]]
+a = ["optifine", "optifabric"]
+b = ["entityculling", "entity_culling"]
+severity = "info"
+title = "OptiFine with Entity Culling"
+hint = "Usually works, but OptiFine already culls; Entity Culling adds little."
+
+[[conflict]]
+a = ["modernfix"]
+b = ["lazydfu"]
+severity = "info"
+title = "ModernFix already does what LazyDFU does"
+hint = "LazyDFU can go."
+
+[[conflict]]
+a = ["iris"]
+b = ["oculus"]
+severity = "error"
+title = "Iris and Oculus together"
+hint = "Oculus is the Forge port of Iris. Use the one that matches the loader."
+
+# ---------------------------------------------------------------------------
+# exclusive: fires when more than one of `mods` is present.
+# ---------------------------------------------------------------------------
+
+[[exclusive]]
+mods = ["xaerominimap", "xaerominimapfair", "journeymap", "voxelmap", "ftbchunks", "map_atlases"]
+severity = "warn"
+title = "More than one minimap"
+hint = "They all draw on the HUD and track chunks. Keep one, or turn the minimap off in the others."
+
+[[exclusive]]
+mods = ["xaeroworldmap", "journeymap", "ftbchunks"]
+severity = "info"
+title = "More than one world map"
+hint = "Each one keeps its own map data on disk. One is usually enough."
+
+[[exclusive]]
+mods = ["jei", "roughlyenoughitems", "rei", "emi"]
+severity = "warn"
+title = "Several recipe viewers"
+hint = "JEI, REI and EMI all add an item list and recipe screens. EMI and REI can read JEI plugins, so one viewer is enough."
+
+[[exclusive]]
+mods = ["lambdynlights", "sodiumdynamiclights", "dynamiclights", "dynamiclightsreforged", "ryoamiclights", "embeddium_dynamic_lights"]
+severity = "warn"
+title = "More than one dynamic lights mod"
+hint = "They patch the same lighting code. Keep one."
+
+[[exclusive]]
+mods = ["inventoryprofilesnext", "inventorysorter", "invtweaks", "invmove_compat"]
+severity = "info"
+title = "More than one inventory sorting mod"
+hint = "Their sort keys and middle-click actions clash."
+
+[[exclusive]]
+mods = ["ok_zoomer", "zoomify", "logical_zoom", "wi_zoom"]
+severity = "info"
+title = "More than one zoom mod"
+hint = "They fight over the same key binding."
+
+# ---------------------------------------------------------------------------
+# obsolete: mods that are no longer needed from `since` (MC version) on.
+# ---------------------------------------------------------------------------
+
+[[obsolete]]
+id = "phosphor"
+since = "1.0"
+severity = "warn"
+why = "Phosphor has been unmaintained since 1.19. Starlight replaced it, and the 1.20 vanilla lighting rewrite replaced both."
+
+[[obsolete]]
+id = "starlight"
+since = "1.20"
+severity = "warn"
+why = "The 1.20 vanilla lighting engine is about as fast, and Starlight stopped updating after 1.20.1."
+
+[[obsolete]]
+id = "indium"
+since = "1.21"
+severity = "info"
+why = "Sodium 0.6 and newer include the Fabric Rendering API themselves, so Indium is not needed with them."
+
+[[obsolete]]
+id = "lazydfu"
+since = "1.20.5"
+severity = "info"
+why = "Little gain on recent versions, and ModernFix covers the same startup cost."
+
+# ---------------------------------------------------------------------------
+# perf: suggested by `recommend` when missing. `slugs` are tried in order on
+# Modrinth for the pack's loader and MC version; the first one available wins.
+# If any id in `present` is already in the pack, the suggestion is skipped.
+# ---------------------------------------------------------------------------
+
+[[perf]]
+name = "Sodium"
+what = "replaces the chunk renderer; usually the biggest FPS gain"
+slugs = ["sodium", "embeddium"]
+present = ["sodium", "embeddium", "rubidium", "magnesium", "optifine", "optifabric", "xenon", "nvidium"]
+side = "client"
+
+[[perf]]
+name = "Lithium"
+what = "faster game logic (mob AI, block ticking, collisions) without changing behaviour"
+slugs = ["lithium", "canary", "radium"]
+present = ["lithium", "canary", "radium"]
+side = "both"
+
+[[perf]]
+name = "FerriteCore"
+what = "cuts memory use, often by a lot in big packs"
+slugs = ["ferrite-core"]
+present = ["ferritecore", "ferrite_core"]
+side = "both"
+
+[[perf]]
+name = "ModernFix"
+what = "faster startup and lower memory use"
+slugs = ["modernfix"]
+present = ["modernfix"]
+side = "both"
+
+[[perf]]
+name = "ImmediatelyFast"
+what = "faster HUD, text, map and entity rendering"
+slugs = ["immediatelyfast"]
+present = ["immediatelyfast"]
+side = "client"
+
+[[perf]]
+name = "Entity Culling"
+what = "skips rendering entities and block entities you can't see"
+slugs = ["entityculling"]
+present = ["entityculling", "entity_culling"]
+side = "client"
+
+[[perf]]
+name = "More Culling"
+what = "culls more block faces (leaves, glass, item frames)"
+slugs = ["moreculling"]
+present = ["moreculling"]
+side = "client"
+
+[[perf]]
+name = "Dynamic FPS"
+what = "drops the frame rate when the game is in the background"
+slugs = ["dynamic-fps"]
+present = ["dynamic_fps", "dynamicfps", "fpsreducer"]
+side = "client"
+
+[[perf]]
+name = "Concurrent Chunk Management Engine (C2ME)"
+what = "spreads chunk generation and loading over more CPU cores; test it with your worldgen mods"
+slugs = ["c2me-fabric", "c2me-neoforge"]
+present = ["c2me", "c2me_fabric", "c2me_neoforge"]
+side = "both"
+
+[[perf]]
+name = "Krypton"
+what = "lighter network stack; helps servers with many players"
+slugs = ["krypton"]
+present = ["krypton", "kryptonfnp"]
+side = "both"
+
+[[perf]]
+name = "Memory Leak Fix"
+what = "fixes several vanilla and mod memory leaks"
+slugs = ["memoryleakfix"]
+present = ["memoryleakfix"]
+side = "both"
+
+# ---------------------------------------------------------------------------
+# suggest: if every id in `when` is present (and none in `unless`), suggest
+# the Modrinth project `slug`. Checked live for the pack's version.
+# ---------------------------------------------------------------------------
+
+[[suggest]]
+when = ["entity_texture_features", "entity_model_features"]
+unless = ["fresh_animations", "freshanimations"]
+slug = "fresh-animations"
+why = "the pack has ETF and EMF, which is what Fresh Animations needs"
+
+[[suggest]]
+when = ["sodium"]
+unless = ["reeses_sodium_options", "reeses-sodium-options"]
+slug = "reeses-sodium-options"
+why = "a cleaner, searchable video settings screen for Sodium"
+
+[[suggest]]
+when = ["sodium"]
+unless = ["sodium_extra", "sodium-extra"]
+slug = "sodium-extra"
+why = "adds the toggles Sodium leaves out (fog, particles, animations)"
+
+[[suggest]]
+when = ["iris"]
+unless = ["complementary-reimagined", "complementary-unbound"]
+slug = "complementary-reimagined"
+why = "a popular shader that runs well on mid-range GPUs"
+
+[[suggest]]
+when = ["jei"]
+unless = ["jeresources", "just_enough_resources"]
+slug = "just-enough-resources-jer"
+why = "shows ore distribution and mob drops in JEI"
+
+# ---------------------------------------------------------------------------
+# client_only: used by server-pack when the pack and Modrinth don't say.
+# ---------------------------------------------------------------------------
+
+[client]
+only = [
+  "sodium", "embeddium", "rubidium", "iris", "oculus", "optifine", "optifabric",
+  "entityculling", "immediatelyfast", "dynamic_fps", "modmenu", "betterf3",
+  "zoomify", "ok_zoomer", "continuity", "lambdynlights", "notenoughanimations",
+  "skinlayers3d", "fallingleaves", "chat_heads", "controlling", "mousetweaks",
+  "entity_texture_features", "entity_model_features", "citresewn",
+  "enhancedblockentities", "moreculling", "badoptimizations", "xaerominimap",
+  "xaeroworldmap", "journeymap", "reeses_sodium_options", "sodium_extra",
+  "betterclouds", "legendarytooltips", "itemphysiclite", "visuality",
+  "particlerain", "ambientsounds", "soundphysics", "presencefootsteps",
+  "drippyloadingscreen", "fancymenu", "animatica", "cull_leaves", "seamless_loading_screen",
+]

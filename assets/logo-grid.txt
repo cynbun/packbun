@@ -1,0 +1,20 @@
+# Packbun logo, 16x16: a bunny with its paws on a grass block. One character
+# per pixel; edit and run make-icons.ps1.
+# k outline  w bunny  p ears, cheeks, nose  g grass
+# G dark grass  d dirt  D dark dirt  . clear   (the script adds the badge)
+....kk....kk....
+...kwwk..kwwk...
+...kwpk..kpwk...
+...kwpk..kpwk...
+..kwwwkkkkwwwk..
+..kwwwwwwwwwwk..
+..kwkwwwwwwkwk..
+..kwpwwppwwpwk..
+kkkwwwkkkkwwwkkk
+kgkwwwkggkwwwkgk
+kgGkkkGggGkkkgGk
+kGddGGdGdGdGddGk
+kdddDddddDdddDdk
+kdDddddDddddDddk
+kddddDdddddDdddk
+kkkkkkkkkkkkkkkk
