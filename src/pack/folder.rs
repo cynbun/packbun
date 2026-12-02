@@ -132,7 +132,10 @@ pub fn read(dir: &Path) -> Result<Pack> {
         });
     }
     if pack.minecraft.is_empty() || pack.loader == Loader::Vanilla {
-        guess_platform(&mut pack);
+        // Some launchers (the Modrinth App) keep this in a database of their own.
+        // The game writes it into its log at every start.
+        let log = crate::launchers::from_log(&root.join("logs/latest.log"));
+        guess_platform(&mut pack, log);
     }
     pack.seen = pack
         .entries
@@ -220,7 +223,9 @@ fn read_curseforge_instance(dir: &Path, pack: &mut Pack) -> HashMap<String, Curs
 }
 
 /// Works out loader and MC version from the jars when the folder doesn't say.
-pub fn guess_platform(pack: &mut Pack) {
+/// `log` is what the last game log says. It may be from before an upgrade, so
+/// its version only counts when it fits the mods.
+pub fn guess_platform(pack: &mut Pack, log: (Option<String>, Option<Loader>)) {
     let mut loader_votes: HashMap<Loader, usize> = HashMap::new();
     let mut ranges = Vec::new();
     for e in pack
@@ -241,6 +246,15 @@ pub fn guess_platform(pack: &mut Pack) {
             ranges.push(d.clone());
         }
     }
+    let guess = guess_mc(&ranges, log.0.as_deref());
+    if pack.loader == Loader::Vanilla
+        && let Some(l) = log.1
+        && log.0.is_some()
+        && guess == log.0
+    {
+        // Fabric mods run on Quilt too; only the log knows which one it was.
+        pack.loader = l;
+    }
     if pack.loader == Loader::Vanilla
         && let Some((l, _)) = loader_votes
             .iter()
@@ -249,32 +263,45 @@ pub fn guess_platform(pack: &mut Pack) {
         pack.loader = *l;
     }
     if pack.minecraft.is_empty()
-        && let Some(v) = guess_mc(&ranges)
+        && let Some(v) = guess
     {
         pack.minecraft = v;
     }
 }
 
+/// "1.20.1", or the year numbering that came after it: "26.3", "27.1.2"...
+fn is_mc_version(v: &str) -> bool {
+    let parts: Vec<&str> = v.split('.').collect();
+    let numbers = parts
+        .iter()
+        .all(|p| !p.is_empty() && p.len() <= 3 && p.bytes().all(|b| b.is_ascii_digit()));
+    let first: u32 = parts[0].parse().unwrap_or(0);
+    numbers && (2..=3).contains(&parts.len()) && (first == 1 || (26..100).contains(&first))
+}
+
 /// Picks the MC version that satisfies the most `minecraft` dependency ranges.
-pub fn guess_mc(ranges: &[crate::meta::Dependency]) -> Option<String> {
+/// `played` (from the game log) wins when no other version fits better.
+pub fn guess_mc(ranges: &[crate::meta::Dependency], played: Option<&str>) -> Option<String> {
     let mut candidates: HashMap<String, usize> = HashMap::new();
     for d in ranges {
         for r in &d.ranges {
             for tok in r.split(|c: char| !(c.is_ascii_digit() || c == '.')) {
                 let tok = tok.trim_matches('.');
-                if tok.starts_with("1.") && tok.len() >= 3 && tok.split('.').all(|p| !p.is_empty())
-                {
+                if is_mc_version(tok) {
                     *candidates.entry(tok.to_string()).or_default() += 1;
                 }
             }
         }
     }
+    let fits = |c: &str| ranges.iter().filter(|d| d.matches(c)).count();
+    if let Some(p) = played
+        && candidates.keys().all(|c| fits(c) <= fits(p))
+    {
+        return Some(p.to_string());
+    }
     candidates
         .iter()
-        .map(|(c, mentions)| {
-            let ok = ranges.iter().filter(|d| d.matches(c)).count();
-            (ok, *mentions, c.clone())
-        })
+        .map(|(c, mentions)| (fits(c), *mentions, c.clone()))
         .max_by(|a, b| {
             a.0.cmp(&b.0)
                 .then(a.1.cmp(&b.1))
@@ -508,6 +535,62 @@ mod tests {
         let p = read(tmp.path()).unwrap();
         assert_eq!(p.loader, Loader::Forge);
         assert_eq!(p.minecraft, "1.20.1");
+    }
+
+    /// A folder of Fabric mods that ask for these Minecraft versions, and
+    /// what it is read as. `log` is the first line of logs/latest.log.
+    fn fabric_folder(ranges: &[&str], log: &str) -> (String, Loader) {
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(tmp.path().join("mods")).unwrap();
+        for (i, range) in ranges.iter().enumerate() {
+            let json = format!(
+                r#"{{"schemaVersion":1,"id":"m{i}","version":"1.0.{i}","depends":{{"minecraft":"{range}"}}}}"#
+            );
+            let jar = make_jar(&[("fabric.mod.json", &json)]);
+            std::fs::write(tmp.path().join(format!("mods/m{i}.jar")), jar).unwrap();
+        }
+        if !log.is_empty() {
+            std::fs::create_dir_all(tmp.path().join("logs")).unwrap();
+            std::fs::write(tmp.path().join("logs/latest.log"), log).unwrap();
+        }
+        let p = read(tmp.path()).unwrap();
+        (p.minecraft, p.loader)
+    }
+
+    #[test]
+    fn guesses_year_versions() {
+        // An old mod with a wide range must not pull the pack back to 1.20.2.
+        let mods = [">=26.3 <26.4", "26.3", "~26.3", ">=26.2", ">=1.20.2"];
+        assert_eq!(fabric_folder(&mods, ""), ("26.3".into(), Loader::Fabric));
+        let next = ["~27.1", ">=27.1", ">=26.3", "27.1.x", ">=1.21"];
+        assert_eq!(fabric_folder(&next, "").0, "27.1");
+        assert_eq!(fabric_folder(&["~30.2.1", ">=30.2"], "").0, "30.2.1");
+        for v in ["1.7.10", "1.21", "26.1", "26.1.2", "27.4", "99.1"] {
+            assert!(is_mc_version(v), "{v}");
+        }
+        for v in [
+            "26", "2.0", "25.4", "0.20.1", "1.", "1.20.1.4", "2026.1", "",
+        ] {
+            assert!(!is_mc_version(v), "{v}");
+        }
+    }
+
+    #[test]
+    fn the_game_log_settles_it_when_it_fits() {
+        let log = |v: &str, l: &str| {
+            format!("[23:15:39] [main/INFO]: Loading Minecraft {v} with {l} Loader 0.20.1\n")
+        };
+        // Every mod also runs on 27.1.2, and that is what was played.
+        let mods = [">=27.1", "~27.1"];
+        assert_eq!(
+            fabric_folder(&mods, &log("27.1.2", "Quilt")),
+            ("27.1.2".into(), Loader::Quilt)
+        );
+        // A log from before the pack moved on does not count.
+        assert_eq!(
+            fabric_folder(&["~26.3", "26.3"], &log("1.21.1", "Fabric")).0,
+            "26.3"
+        );
     }
 
     #[test]

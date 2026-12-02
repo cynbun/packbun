@@ -386,6 +386,6 @@ For looking at the window from a script there is a development feature, `cargo r
 
 ## Who made this
 
-Packbun is by [cynbun](https://github.com/cynbun): the idea, the look and the bunny, and every call on what it should do and how it should feel. Much of the code was written with an AI coding assistant (Claude) working from those decisions.
+Packbun is by [cynbun](https://github.com/cynbun): the idea, the look and the bunny, and every call on what it should do and how it should feel. AI assistance was used during development.
 
 Not affiliated with Mojang, Microsoft, Modrinth, CurseForge or any launcher. MIT license, see [LICENSE](LICENSE).

@@ -333,7 +333,7 @@ fn loader_in(s: &str) -> Option<Loader> {
 }
 
 /// Minecraft version and loader from the first lines of a log.
-fn from_log(p: &Path) -> (Option<String>, Option<Loader>) {
+pub fn from_log(p: &Path) -> (Option<String>, Option<Loader>) {
     let mut head = Vec::new();
     if let Ok(f) = std::fs::File::open(p) {
         let _ = f.take(16 * 1024).read_to_end(&mut head);
